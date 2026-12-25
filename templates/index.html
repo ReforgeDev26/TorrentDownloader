@@ -44,9 +44,10 @@
         <button class="btn-primary" type="submit">Загрузить</button>
     </form>
 
-    {% if torrent_id %}
-    <div id="status" class="card" data-id="{{ torrent_id }}">
-        <h2>{{ name }}</h2>
+    <div id="status" class="card"
+         data-id="{{ torrent_id|default('', true) }}"
+         {% if not torrent_id %}hidden{% endif %}>
+        <h2>{{ name|default('Загрузка...', true) }}</h2>
 
         <div class="progress-head">
             <span class="label">Прогресс</span>
@@ -77,13 +78,10 @@
             <button id="cancel-btn" type="button">Отменить загрузку</button>
         </div>
     </div>
-    {% endif %}
 
 </div>
 
 <script src="{{ url_for('static', filename='js/theme.js') }}" defer></script>
-{% if torrent_id %}
 <script src="{{ url_for('static', filename='js/progress.js') }}" defer></script>
-{% endif %}
 </body>
 </html>

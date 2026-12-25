@@ -1,5 +1,6 @@
 import os
 import re
+import time
 import uuid
 import shutil
 import logging
@@ -35,31 +36,51 @@ torrents_lock = threading.Lock()
 
 TID_RE = re.compile(r'^[0-9a-f]{32}$')
 
+# Одна глобальная сессия libtorrent на всё приложение
+_session = None
+_session_lock = threading.Lock()
 
-def make_session():
-    ses = None
-    try:
-        ses = lt.session({'listen_interfaces': '0.0.0.0:6881'})
-    except Exception:
-        app.logger.warning('Не удалось создать сессию с интерфейсом, fallback', exc_info=True)
 
-    if ses is None:
+def get_session():
+    global _session
+    with _session_lock:
+        if _session is None:
+            ses = None
+            try:
+                ses = lt.session({
+                    'listen_interfaces': '0.0.0.0:6881',
+                    'alert_queue_size': 2000,
+                })
+            except Exception:
+                app.logger.warning('Не удалось создать сессию с интерфейсом, fallback', exc_info=True)
+
+            if ses is None:
+                try:
+                    ses = lt.session()
+                except Exception:
+                    app.logger.exception('Не удалось создать fallback-сессию libtorrent')
+                    raise RuntimeError('libtorrent session creation failed')
+
+            if ses is None:
+                raise RuntimeError('libtorrent session is None')
+
+            try:
+                ses.listen_on(6881, 6891)
+            except Exception:
+                app.logger.exception('listen_on failed')
+
+            _session = ses
+        return _session
+
+
+def alert_pump():
+    ses = get_session()
+    while True:
         try:
-            ses = lt.session()
+            ses.pop_alerts()
         except Exception:
-            app.logger.exception('Не удалось создать fallback-сессию libtorrent')
-            raise RuntimeError('libtorrent session creation failed')
-
-    if ses is None:
-        raise RuntimeError('libtorrent session is None')
-
-    # Для fallback-сессии явно задаём порты
-    try:
-        ses.listen_on(6881, 6891)
-    except Exception:
-        app.logger.exception('listen_on failed')
-
-    return ses
+            app.logger.exception('alert_pump failed')
+        time.sleep(0.5)
 
 
 def state_name(st):
@@ -68,7 +89,6 @@ def state_name(st):
     if getattr(st, 'is_finished', False):
         return 'Завершено'
 
-    # Новые версии libtorrent: enum
     mapping = {
         lt.torrent_status.queued_for_checking: 'В очереди',
         lt.torrent_status.checking_files: 'Проверка',
@@ -83,7 +103,6 @@ def state_name(st):
     if state in mapping:
         return mapping[state]
 
-    # Старые версии: строка/число
     raw = str(state)
     if '.' in raw:
         raw = raw.rsplit('.', 1)[-1]
@@ -123,21 +142,43 @@ def start_download(torrent_path, save_path):
     if free is not None and required * 1.1 > free:
         raise RuntimeError('Недостаточно места на диске')
 
-    ses = None
-    try:
-        ses = make_session()
-        handle = ses.add_torrent({'ti': info, 'save_path': save_path})
-        if not handle.is_valid():
-            raise RuntimeError('handle невалиден после add_torrent')
-        return ses, handle, info
-    except Exception:
-        if ses is not None:
+    ses = get_session()
+    handle = ses.add_torrent({'ti': info, 'save_path': save_path})
+    if not handle.is_valid():
+        raise RuntimeError('handle невалиден после add_torrent')
+    return handle, info
+
+
+def extract_error(st):
+    # Сначала пробуем errc (обычно это libtorrent.error_code)
+    errc = getattr(st, 'errc', None)
+    if errc is not None:
+        try:
+            val = errc.value() if callable(getattr(errc, 'value', None)) else getattr(errc, 'value', None)
+            if val not in (None, 0):
+                msg = errc.message() if callable(getattr(errc, 'message', None)) else str(errc)
+                if msg and 'object at 0x' not in msg:
+                    return msg
+        except Exception:
+            pass
+
+    # На всякий случай проверяем st.error
+    err = getattr(st, 'error', None)
+    if err:
+        if isinstance(err, str):
+            if err.strip():
+                return err.strip()
+        else:
             try:
-                del ses
+                val = err.value() if callable(getattr(err, 'value', None)) else getattr(err, 'value', None)
+                if val not in (None, 0):
+                    msg = err.message() if callable(getattr(err, 'message', None)) else str(err)
+                    if msg and 'object at 0x' not in msg:
+                        return msg
             except Exception:
                 pass
-        raise
 
+    return None
 
 @app.route('/')
 def index():
@@ -150,7 +191,6 @@ def upload():
     if not f or not f.filename or not f.filename.lower().endswith('.torrent'):
         return 'Нужен файл .torrent', 400
 
-    # Проверка размера до сохранения
     try:
         f.stream.seek(0, os.SEEK_END)
         size = f.stream.tell()
@@ -161,7 +201,6 @@ def upload():
     if size == 0 or size > MAX_TORRENT_SIZE:
         return 'Некорректный размер файла', 400
 
-    # Магический байт bencode-словаря
     try:
         head = f.stream.read(1)
         f.stream.seek(0)
@@ -179,16 +218,15 @@ def upload():
         app.logger.exception('Не удалось сохранить .torrent')
         return f'Не удалось сохранить файл: {e}', 500
 
-    ses = handle = None
+    handle = None
     try:
-        ses, handle, info = start_download(path, app.config['DOWNLOAD_FOLDER'])
+        handle, info = start_download(path, app.config['DOWNLOAD_FOLDER'])
 
-        # Проверка дубликата по info_hash
         info_hash = str(info.info_hash())
         with torrents_lock:
             for existing in torrents.values():
                 if existing.get('info_hash') == info_hash:
-                    # чистим свежесозданное
+                    ses = get_session()
                     try:
                         ses.remove_torrent(handle, 0)
                     except Exception:
@@ -200,7 +238,6 @@ def upload():
                     return 'Этот торрент уже добавлен', 409
 
             torrents[tid] = {
-                'ses': ses,
                 'handle': handle,
                 'name': info.name(),
                 'total': info.total_size(),
@@ -208,14 +245,9 @@ def upload():
             }
     except Exception as e:
         app.logger.exception('Ошибка добавления торрента')
-        if handle is not None and ses is not None:
+        if handle is not None:
             try:
-                ses.remove_torrent(handle, 0)
-            except Exception:
-                pass
-        if ses is not None:
-            try:
-                del ses
+                get_session().remove_torrent(handle, 0)
             except Exception:
                 pass
         try:
@@ -247,7 +279,7 @@ def progress(tid):
         app.logger.exception('progress failed for %s', tid)
         return jsonify({'error': str(e)}), 500
 
-    err = getattr(st, 'error', None) or getattr(st, 'errc', None)
+    err = extract_error(st)
     return jsonify({
         'name': t['name'],
         'state': state_name(st),
@@ -260,7 +292,7 @@ def progress(tid):
         'seeds': st.num_seeds,
         'paused': getattr(st, 'paused', False),
         'has_metadata': getattr(st, 'has_metadata', True),
-        'error': str(err) if err else None,
+        'error': err,
     })
 
 
@@ -271,7 +303,7 @@ def cancel_torrent(tid, delete_files=True):
         return False
 
     handle = t['handle']
-    ses = t['ses']
+    ses = get_session()
 
     save_path = app.config['DOWNLOAD_FOLDER']
     try:
@@ -289,7 +321,6 @@ def cancel_torrent(tid, delete_files=True):
                     shutil.rmtree(save_path, ignore_errors=True)
     except Exception:
         app.logger.exception('cancel: remove_torrent failed for %s', tid)
-        # возвращаем запись, чтобы можно было повторить
         with torrents_lock:
             torrents[tid] = t
         return False
@@ -343,4 +374,5 @@ def server_error(e):
 
 
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5000, debug=True, use_reloader=False)
+    threading.Thread(target=alert_pump, daemon=True).start()
+    app.run(host='0.0.0.0', port=5000, threaded=True, debug=True, use_reloader=False)
