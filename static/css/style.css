@@ -1,0 +1,326 @@
+*, *::before, *::after { box-sizing: border-box; }
+
+/* ---------- Дневная тема ---------- */
+:root {
+    color-scheme: light;
+
+    /*
+     * Фон — мягкий градиент из оттенков основного (#0f8ebd)
+     * и акцентного (#5ab354) цветов.
+     * Сверху — голубое свечение, внизу — мятно-зелёное.
+     */
+    --bg:
+        radial-gradient(1000px 520px at 50% -180px, rgba(15, 142, 189, .22), transparent 65%),
+        radial-gradient(900px 520px at 100% 100%,   rgba(90, 179, 84, .16),  transparent 60%),
+        linear-gradient(165deg, #d8eef5 0%, #dff3e7 52%, #e9f7ed 100%);
+
+    --surface: #ffffff;
+    --surface-2: #f2fafc;
+    --text: #0e2a33;
+    --muted: #4f6b78;
+
+    --primary: #0f8ebd;
+    --primary-strong: #0b7ba4;
+    --primary-soft: rgba(15, 142, 189, .15);
+    --accent: #5ab354;
+
+    --grad-from: #0f8ebd;
+    --grad-to: #5ab354;
+    --track: #d9eaf0;
+
+    --border: #cfe3ea;
+    --danger: #cf5b56;
+    --danger-soft: rgba(207, 91, 86, .08);
+
+    /* Тень слегка тонирована в цвет основного — «дышит» вместе с фоном */
+    --shadow: 0 1px 2px rgba(16, 39, 47, .06),
+              0 14px 36px rgba(15, 142, 189, .10);
+
+    --radius: 16px;
+    --btn-text: #ffffff;
+}
+
+/* ---------- Ночная тема ---------- */
+[data-theme="dark"] {
+    color-scheme: dark;
+
+    --bg:
+        radial-gradient(1100px 520px at 50% -220px, rgba(217, 107, 39, .16), transparent 70%),
+        #150c08;
+
+    --surface: #24150F;
+    --surface-2: #2c1a12;
+    --text: #f5ece6;
+    --muted: #b49a8c;
+
+    --primary: #d96b27;
+    --primary-strong: #d96b27;
+    --primary-soft: rgba(217, 107, 39, .14);
+    --accent: #d96b27;
+
+    --grad-from: #c95f20;
+    --grad-to: #f0a054;
+    --track: #3a261b;
+
+    --border: #3a261b;
+    --danger: #e2776c;
+    --danger-soft: rgba(226, 119, 108, .10);
+
+    --shadow: 0 1px 2px rgba(0, 0, 0, .45),
+              0 12px 32px rgba(0, 0, 0, .40);
+
+    --btn-text: #1a0f0a;
+}
+
+/* ---------- База ---------- */
+html, body { min-height: 100%; }
+
+body {
+    margin: 0;
+    padding: 40px 16px 64px;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--text);
+    background: var(--bg);
+    -webkit-font-smoothing: antialiased;
+    transition: color .25s ease;
+}
+
+.wrap { max-width: 720px; margin: 0 auto; }
+
+/* ---------- Шапка ---------- */
+.topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+
+.logo {
+    flex: none;
+    width: 42px;
+    height: 42px;
+    border-radius: 13px;
+    display: grid;
+    place-items: center;
+    font-size: 19px;
+    font-weight: 700;
+    color: #fff;
+    background: linear-gradient(135deg, var(--grad-from), var(--grad-to));
+    box-shadow: 0 6px 18px var(--primary-soft);
+}
+
+h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 650;
+    letter-spacing: -.015em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.theme-toggle {
+    flex: none;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    font-size: 17px;
+    line-height: 1;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    transition: border-color .2s ease, transform .2s ease, background-color .25s ease;
+}
+.theme-toggle:hover { border-color: var(--primary); transform: translateY(-1px); }
+
+/* ---------- Карточки ---------- */
+.card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 22px;
+    margin-bottom: 20px;
+    transition: background-color .25s ease, border-color .25s ease, box-shadow .25s ease;
+}
+
+/* ---------- Форма загрузки ---------- */
+.upload { display: flex; flex-direction: column; gap: 14px; }
+
+.field-label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+input[type="file"] {
+    width: 100%;
+    padding: 12px 14px;
+    font: inherit;
+    font-size: 14px;
+    color: var(--muted);
+    background: var(--surface-2);
+    border: 1.5px dashed var(--border);
+    border-radius: 12px;
+    cursor: pointer;
+    transition: border-color .2s ease, background-color .25s ease, color .25s ease;
+}
+input[type="file"]:hover { border-color: var(--primary); }
+
+input[type="file"]::file-selector-button {
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    margin-right: 14px;
+    padding: 8px 15px;
+    color: var(--primary-strong);
+    background: var(--primary-soft);
+    border: none;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: background-color .2s ease, color .2s ease;
+}
+input[type="file"]::file-selector-button:hover {
+    color: var(--btn-text);
+    background: var(--primary-strong);
+}
+
+button { font: inherit; cursor: pointer; }
+
+.btn-primary {
+    width: 100%;
+    padding: 12px 20px;
+    font-size: 15px;
+    font-weight: 650;
+    color: var(--btn-text);
+    background: var(--primary-strong);
+    border: 1px solid transparent;
+    border-radius: 11px;
+    box-shadow: 0 6px 18px var(--primary-soft);
+    transition: filter .2s ease, transform .15s ease, background-color .25s ease;
+}
+.btn-primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.btn-primary:active { transform: translateY(0); filter: none; }
+
+/* ---------- Блок статуса ---------- */
+#status h2 {
+    margin: 0 0 18px;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: -.01em;
+    word-break: break-word;
+}
+
+.progress-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 9px;
+}
+.progress-head .label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+.progress-head .value {
+    font-size: 15px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--primary-strong);
+}
+
+progress {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    width: 100%;
+    height: 10px;
+    border: none;
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--track);
+    transition: background-color .25s ease;
+}
+progress::-webkit-progress-bar {
+    background: var(--track);
+    border-radius: 999px;
+}
+progress::-webkit-progress-value {
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--grad-from), var(--grad-to));
+    transition: width .4s ease;
+}
+progress::-moz-progress-bar {
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--grad-from), var(--grad-to));
+    transition: width .4s ease;
+}
+
+.stats { margin-top: 18px; }
+
+.row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+}
+.row:last-child { border-bottom: none; }
+
+.row .label { font-size: 14px; color: var(--muted); }
+.row .value {
+    font-size: 15px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.actions { margin-top: 20px; }
+
+#cancel-btn {
+    width: 100%;
+    padding: 11px 20px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--muted);
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    transition: color .2s ease, border-color .2s ease, background-color .2s ease;
+}
+#cancel-btn:hover:not(:disabled) {
+    color: var(--danger);
+    border-color: var(--danger);
+    background: var(--danger-soft);
+}
+#cancel-btn:disabled { opacity: .55; cursor: not-allowed; }
+
+/* ---------- Доступность ---------- */
+button:focus-visible,
+input:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+    body { padding: 24px 14px 48px; }
+    .card { padding: 18px; }
+    h1 { font-size: 18px; }
+}

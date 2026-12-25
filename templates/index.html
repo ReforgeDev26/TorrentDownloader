@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Torrent Downloader</title>
+
+    <!-- Тема применяется до первой отрисовки, чтобы не было вспышки -->
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('theme');
+                var dark = saved
+                    ? saved === 'dark'
+                    : window.matchMedia('(prefers-color-scheme: dark)').matches;
+                document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+            } catch (e) { /* ignore */ }
+        })();
+    </script>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<div class="wrap">
+
+    <header class="topbar">
+        <div class="brand">
+            <div class="logo">↓</div>
+            <h1>Torrent Downloader</h1>
+        </div>
+        <button id="theme-toggle" class="theme-toggle" type="button"
+                aria-label="Сменить тему" title="Сменить тему">
+            <span id="theme-icon">🌙</span>
+        </button>
+    </header>
+
+    <form class="card upload"
+          action="{{ url_for('upload') }}"
+          method="post"
+          enctype="multipart/form-data">
+        <label class="field-label" for="torrent-file">Торрент-файл</label>
+        <input id="torrent-file" type="file" name="torrent"
+               accept=".torrent" required>
+        <button class="btn-primary" type="submit">Загрузить</button>
+    </form>
+
+    {% if torrent_id %}
+    <div id="status" class="card" data-id="{{ torrent_id }}">
+        <h2>{{ name }}</h2>
+
+        <div class="progress-head">
+            <span class="label">Прогресс</span>
+            <span class="value"><span id="progress">0</span>%</span>
+        </div>
+        <progress id="bar" value="0" max="100"></progress>
+
+        <div class="stats">
+            <div class="row">
+                <span class="label">Состояние</span>
+                <span class="value" id="state">—</span>
+            </div>
+            <div class="row">
+                <span class="label">Скачано</span>
+                <span class="value"><span id="done">0</span> / <span id="total">0</span></span>
+            </div>
+            <div class="row">
+                <span class="label">↓ / ↑</span>
+                <span class="value"><span id="down">0</span> / <span id="up">0</span></span>
+            </div>
+            <div class="row">
+                <span class="label">Пиры / сиды</span>
+                <span class="value"><span id="peers">0</span> / <span id="seeds">0</span></span>
+            </div>
+        </div>
+
+        <div class="actions">
+            <button id="cancel-btn" type="button">Отменить загрузку</button>
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+
+<script src="{{ url_for('static', filename='js/theme.js') }}" defer></script>
+{% if torrent_id %}
+<script src="{{ url_for('static', filename='js/progress.js') }}" defer></script>
+{% endif %}
+</body>
+</html>
