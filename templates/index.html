@@ -44,40 +44,22 @@
         <button class="btn-primary" type="submit">Загрузить</button>
     </form>
 
-    <div id="status" class="card"
-         data-id="{{ torrent_id|default('', true) }}"
-         {% if not torrent_id %}hidden{% endif %}>
-        <h2>{{ name|default('Загрузка...', true) }}</h2>
+    <p id="queue-info" class="queue-info" hidden></p>
 
+    <div id="overall" class="card overall" hidden>
         <div class="progress-head">
-            <span class="label">Прогресс</span>
-            <span class="value"><span id="progress">0</span>%</span>
+            <span class="label">Общая загрузка</span>
+            <span class="value"><span id="overall-progress">0</span>%</span>
         </div>
-        <progress id="bar" value="0" max="100"></progress>
-
-        <div class="stats">
-            <div class="row">
-                <span class="label">Состояние</span>
-                <span class="value" id="state">—</span>
-            </div>
-            <div class="row">
-                <span class="label">Скачано</span>
-                <span class="value"><span id="done">0</span> / <span id="total">0</span></span>
-            </div>
-            <div class="row">
-                <span class="label">↓ / ↑</span>
-                <span class="value"><span id="down">0</span> / <span id="up">0</span></span>
-            </div>
-            <div class="row">
-                <span class="label">Пиры / сиды</span>
-                <span class="value"><span id="peers">0</span> / <span id="seeds">0</span></span>
-            </div>
-        </div>
-
-        <div class="actions">
-            <button id="cancel-btn" type="button">Отменить загрузку</button>
+        <progress id="overall-bar" value="0" max="100"></progress>
+        <div class="overall-meta">
+            <span>Скачано: <span id="overall-done">0</span></span>
+            <span>Всего: <span id="overall-total">0</span></span>
         </div>
     </div>
+
+    <div id="torrents"></div>
+    <p id="empty" class="empty" hidden>Нет активных загрузок</p>
 
 </div>
 
